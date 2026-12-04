@@ -297,11 +297,13 @@ object PlayerStreamsRepository {
             return
         }
 
+        // The series' chosen episode order (DVD, production…) only changes what the add-ons are asked for.
+        val orderedRequest = com.nuvio.app.features.episodeorder.EpisodeOrderRepository.apply(videoId, season, episode)
         val searchTargets = StreamSearchTargets(
             type = type,
-            videoId = videoId,
-            season = season,
-            episode = episode,
+            videoId = orderedRequest.videoId,
+            season = orderedRequest.season,
+            episode = orderedRequest.episode,
             streamAddons = streamAddons,
             serverSources = serverSources,
             pluginProviderGroups = pluginProviderGroups,

@@ -519,7 +519,13 @@ fun MetaDetailsScreen(
                     com.nuvio.app.features.livetv.calendar.CalendarRepository.ensureLoaded()
                     com.nuvio.app.features.livetv.calendar.CalendarBellHost.target.value =
                         com.nuvio.app.features.livetv.calendar.CalendarBellHost.forMeta(meta.id, meta.type, meta.name, meta.poster, meta.background, meta.imdbId)
-                    onDispose { com.nuvio.app.features.livetv.calendar.CalendarBellHost.target.value = null }
+                    com.nuvio.app.features.episodeorder.EpisodeOrderRepository.refresh()
+                    com.nuvio.app.features.episodeorder.EpisodeOrderHost.seriesKey.value =
+                        com.nuvio.app.features.episodeorder.EpisodeOrderHost.keyFor(meta.id, meta.type, meta.imdbId)
+                    onDispose {
+                        com.nuvio.app.features.livetv.calendar.CalendarBellHost.target.value = null
+                        com.nuvio.app.features.episodeorder.EpisodeOrderHost.seriesKey.value = null
+                    }
                 }
                 val todayIsoDate = CurrentDateProvider.todayIsoDate()
                 val isSaved = remember(

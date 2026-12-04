@@ -40,10 +40,15 @@ object StreamLinkCacheRepository {
         episode: Int? = null,
     ): String {
         val normalizedType = type.lowercase()
+        // A link saved under another episode order points at a different file: keep them apart.
+        val orderSuffix = com.nuvio.app.features.episodeorder.EpisodeOrderMapping.seriesKey(videoId)
+            ?.let { com.nuvio.app.features.episodeorder.EpisodeOrderRepository.chosenGroupId(it) }
+            ?.let { "|order=$it" }
+            .orEmpty()
         return if (!parentMetaId.isNullOrBlank() && season != null && episode != null) {
-            "$normalizedType|${parentMetaId.trim()}|s$season|e$episode|$videoId"
+            "$normalizedType|${parentMetaId.trim()}|s$season|e$episode|$videoId$orderSuffix"
         } else {
-            "$normalizedType|$videoId"
+            "$normalizedType|$videoId$orderSuffix"
         }
     }
 

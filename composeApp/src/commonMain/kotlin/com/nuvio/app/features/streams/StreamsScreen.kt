@@ -728,6 +728,9 @@ private fun EpisodeHeroBlock(
 // Stream List
 // ---------------------------------------------------------------------------
 
+/** Rows a list may have moved down when the quick filters and best pick appear above them. */
+private const val TOP_ITEMS_SCROLL_SLACK = 3
+
 @Composable
 internal fun StreamList(
     uiState: StreamsUiState,
@@ -745,9 +748,31 @@ internal fun StreamList(
     val qualityState by com.nuvio.app.features.streams.quality.QualitySettings.state.collectAsStateWithLifecycle()
     val bestFirstLabel = stringResource(Res.string.stream_sort_best_first)
     val sourceGroups = uiState.filteredGroups
-    val filteredGroups = remember(sourceGroups, qualityState, uiState.selectedFilter) {
+    val rankedGroups = remember(sourceGroups, qualityState, uiState.selectedFilter) {
         if (qualityState.listSort != com.nuvio.app.features.streams.quality.StreamListSort.BEST_QUALITY_FIRST) sourceGroups
         else com.nuvio.app.features.streams.quality.StreamQualityRank.sortGroups(sourceGroups, combined = uiState.selectedFilter == null, label = bestFirstLabel, settings = qualityState)
+    }
+    // Quick filters (4K, NL-audio, In cache…), kept as names so they survive a trip to the player.
+    var quickFilterNames by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Only English and Dutch, fastest to start and sharpest first; under "All" one list for every add-on.
+    val bestFirstHeader = stringResource(Res.string.stream_quick_best_first)
+    val arrangedGroups = remember(rankedGroups, uiState.selectedFilter, uiState.groups, bestFirstHeader) {
+        if (downloadMode) rankedGroups
+        else StreamQuickPick.arrange(
+            rankedGroups,
+            combined = uiState.selectedFilter == null,
+            label = bestFirstHeader,
+            everySource = uiState.groups.flatMap { it.streams },
+        )
+    }
+    val allListedStreams = remember(arrangedGroups) { arrangedGroups.flatMap { it.streams } }
+    val offeredQuickFilters = remember(allListedStreams) { StreamQuickPick.availableFilters(allListedStreams) }
+    val activeQuickFilters = remember(quickFilterNames, offeredQuickFilters) {
+        offeredQuickFilters.filter { it.name in quickFilterNames }.toSet()
+    }
+    val filteredGroups = remember(arrangedGroups, activeQuickFilters) {
+        if (activeQuickFilters.isEmpty()) arrangedGroups
+        else arrangedGroups.map { it.copy(streams = StreamQuickPick.filter(it.streams, activeQuickFilters)) }
     }
     val hasGroups = filteredGroups.isNotEmpty()
     val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
@@ -771,6 +796,15 @@ internal fun StreamList(
         if (uiState.selectedFilter == shownFilter) return@LaunchedEffect
         shownFilter = uiState.selectedFilter
         listState.scrollToItem(0)
+    }
+    // The quick filters and the best pick arrive above the first results, and a list keeps its
+    // place on the item it showed. Show them once, unless the list was already scrolled down.
+    val hasTopItems = offeredQuickFilters.isNotEmpty()
+    var topItemsShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(hasTopItems) {
+        if (!hasTopItems || topItemsShown) return@LaunchedEffect
+        topItemsShown = true
+        if (listState.firstVisibleItemIndex <= TOP_ITEMS_SCROLL_SLACK) listState.scrollToItem(0)
     }
 
     CompositionLocalProvider(LocalStreamSizeLabelFormat provides formatStreamSize) {
@@ -805,7 +839,30 @@ internal fun StreamList(
                 }
             }
         }
+        if (offeredQuickFilters.isNotEmpty() || activeQuickFilters.isNotEmpty()) {
+            item(key = "quick_filters") {
+                StreamQuickFilterRow(
+                    filters = offeredQuickFilters,
+                    active = activeQuickFilters,
+                    onToggle = { filter ->
+                        quickFilterNames = if (filter.name in quickFilterNames) quickFilterNames - filter.name
+                        else quickFilterNames + filter.name
+                    },
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
         when {
+            !hasAnyStreams && activeQuickFilters.isNotEmpty() -> {
+                item {
+                    Text(
+                        text = stringResource(Res.string.stream_quick_filter_none),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+
             !hasAnyStreams && ((hasGroups && anyLoading) || (downloadMode && uiState.isAnyLoading)) -> {
                 item {
                     LoadingStateBlock(findingStreamsText = findingStreamsText)
@@ -881,10 +938,12 @@ private fun LazyListScope.streamSection(
         }
     }
 
-    val streamsBySource = group.streams.groupBy { stream ->
+    // A best-first list keeps its order; otherwise links are grouped per source, A to Z.
+    val keepOrder = group.addonId == StreamQuickPick.BEST_FIRST_ID
+    val streamsBySource = if (keepOrder) mapOf(group.addonName to group.streams) else group.streams.groupBy { stream ->
         stream.sourceName?.takeIf { it.isNotBlank() } ?: stream.addonName
     }
-    val sortedSources = streamsBySource.keys.sortedBy { it.lowercase() }
+    val sortedSources = if (keepOrder) streamsBySource.keys.toList() else streamsBySource.keys.sortedBy { it.lowercase() }
     val showSourceHeaders = sortedSources.size > 1
 
     sortedSources.forEachIndexed { sourceIndex, sourceName ->

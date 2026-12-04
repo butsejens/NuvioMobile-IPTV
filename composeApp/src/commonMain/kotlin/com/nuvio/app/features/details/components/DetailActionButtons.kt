@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -64,6 +65,8 @@ import nuvio.composeapp.generated.resources.hero_remove_from_library
 import nuvio.composeapp.generated.resources.playback_unavailable
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
+import nuvio.composeapp.generated.resources.episode_order_current
+import nuvio.composeapp.generated.resources.episode_order_title
 import org.jetbrains.compose.resources.stringResource
 
 /** Download for the open title (a movie's sources, or a series' episode picker); null hides it. */
@@ -284,6 +287,13 @@ fun DetailActions(
     val bellFollows by CalendarRepository.follows.collectAsState()
     val downloadAction = LocalDetailDownloadAction.current
     val bellOn = bellTarget?.let { t -> bellFollows.any { it.id == t.id || it.imdbId == t.id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) } } == true
+    // Episode order (DVD, production…): which numbers a source search uses for this series.
+    val episodeOrderKey by com.nuvio.app.features.episodeorder.EpisodeOrderHost.seriesKey.collectAsState()
+    val chosenOrders by com.nuvio.app.features.episodeorder.EpisodeOrderRepository.orders.collectAsState()
+    val chosenOrder = episodeOrderKey?.let { chosenOrders[it] }
+    var showEpisodeOrderDialog by remember(episodeOrderKey) { mutableStateOf(false) }
+    val episodeOrderLabel = chosenOrder?.let { stringResource(Res.string.episode_order_current, it.name) }
+        ?: stringResource(Res.string.episode_order_title)
     DetailActionButtons(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
         playEnabled = playEnabled,
@@ -318,6 +328,16 @@ fun DetailActions(
                     ),
                 )
             }
+            if (episodeOrderKey != null) {
+                add(
+                    DetailSecondaryAction(
+                        label = episodeOrderLabel,
+                        icon = Icons.Default.FormatListNumbered,
+                        isActive = chosenOrder != null,
+                        onClick = { showEpisodeOrderDialog = true },
+                    ),
+                )
+            }
             bellTarget?.let { t ->
                 add(
                     DetailSecondaryAction(
@@ -333,6 +353,10 @@ fun DetailActions(
         onPlayClick = onPlayClick,
         onPlayLongClick = onPlayLongClick,
     )
+    val dialogKey = episodeOrderKey
+    if (showEpisodeOrderDialog && dialogKey != null) {
+        com.nuvio.app.features.episodeorder.EpisodeOrderDialog(dialogKey, onDismiss = { showEpisodeOrderDialog = false })
+    }
 }
 
 @Composable

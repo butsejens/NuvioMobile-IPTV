@@ -140,6 +140,22 @@ internal fun StreamCard(
                 }
             }
 
+            // "4K · DV · Atmos · NL · ⚡": the release name at a glance.
+            val quickLabels = androidx.compose.runtime.remember(stream) {
+                StreamQuickFacts.of(stream).labels.joinToString("  ·  ")
+            }
+            if (quickLabels.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = quickLabels,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
             val subtitle = stream.streamSubtitle
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
