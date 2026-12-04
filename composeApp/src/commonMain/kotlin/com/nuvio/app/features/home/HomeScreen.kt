@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -1071,6 +1072,7 @@ fun HomeScreen(
                                 showImdbRating = homeHeroState.showImdbRating,
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 onItemClick = onPosterClick,
+                                trailerPlaybackEnabled = com.nuvio.app.features.home.HomeHeroTrailers.enabled.collectAsState().value.also { com.nuvio.app.features.home.HomeHeroTrailers.ensureLoaded() },
                             )
 
                             else -> HomeHeroReservedSpace(

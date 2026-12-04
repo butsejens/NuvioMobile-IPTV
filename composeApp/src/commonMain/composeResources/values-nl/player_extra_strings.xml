@@ -14,4 +14,6 @@
     <string name="compose_player_sync_by_ear_offset">Nu: %1$s</string>
     <string name="compose_player_sync_by_ear_waiting_saw">Gehoord vastgelegd. Tik op Gezien wanneer de ondertitel verschijnt.</string>
     <string name="compose_player_sync_by_ear_waiting_heard">Gezien vastgelegd. Tik op Gehoord wanneer je de zin hoort.</string>
+    <string name="settings_homescreen_hero_trailers">Trailers in de hero</string>
+    <string name="settings_homescreen_hero_trailers_description">Speel de trailer van de uitgelichte titel stil af nadat de afbeelding even te zien was. Tik op de luidspreker voor geluid.</string>
 </resources>

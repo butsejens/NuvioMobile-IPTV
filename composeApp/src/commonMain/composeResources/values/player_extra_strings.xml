@@ -14,4 +14,6 @@
     <string name="compose_player_sync_by_ear_offset">Now: %1$s</string>
     <string name="compose_player_sync_by_ear_waiting_saw">Heard captured. Tap Saw when its subtitle shows.</string>
     <string name="compose_player_sync_by_ear_waiting_heard">Saw captured. Tap Heard when you hear the line.</string>
+    <string name="settings_homescreen_hero_trailers">Trailers in the hero</string>
+    <string name="settings_homescreen_hero_trailers_description">Play the featured title's trailer, muted, after the artwork has shown for a moment. Tap the speaker for sound.</string>
 </resources>

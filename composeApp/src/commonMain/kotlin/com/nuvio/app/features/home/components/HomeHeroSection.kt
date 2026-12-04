@@ -1,5 +1,13 @@
 package com.nuvio.app.features.home.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.async
+import com.nuvio.app.features.details.youtubePlaybackUrl
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,6 +106,11 @@ internal data class HomeHeroLayout(
     val logoWidthFraction: Float,
 )
 
+/** Past this share of the hero scrolled away, its trailer pauses. */
+private const val HERO_TRAILER_SCROLL_AWAY_FRACTION = 0.8f
+/** Keeps the mute button below the floating navigation pill. */
+private val HERO_TRAILER_BUTTON_TOP_PADDING = 96.dp
+
 @Composable
 fun HomeHeroSection(
     items: List<MetaPreview>,
@@ -109,8 +122,14 @@ fun HomeHeroSection(
     showImdbRating: Boolean = true,
     showMdbListRatings: Boolean = false,
     onItemClick: ((MetaPreview) -> Unit)? = null,
+    trailerPlaybackEnabled: Boolean = false,
 ) {
     if (items.isEmpty()) return
+    val effectiveTrailerPlaybackEnabled = trailerPlaybackEnabled &&
+        com.nuvio.app.core.build.AppFeaturePolicy.heroTrailerPlaybackSupported &&
+        com.nuvio.app.core.build.AppFeaturePolicy.trailerPlaybackMode == com.nuvio.app.core.build.TrailerPlaybackMode.IN_APP
+    // While a trailer plays the hero stays on its title; it moves on when the trailer ends.
+    var heroTrailerPlaying by remember { mutableStateOf(false) }
 
     val pagerState = key(items.size) {
         rememberPagerState(
@@ -136,8 +155,8 @@ fun HomeHeroSection(
         }
     }
 
-    ScreenActivityEffect(autoScrollPage, items.size) { active ->
-        if (!active || items.size <= 1) return@ScreenActivityEffect
+    ScreenActivityEffect(autoScrollPage, items.size, heroTrailerPlaying) { active ->
+        if (!active || items.size <= 1 || heroTrailerPlaying) return@ScreenActivityEffect
         delay(HERO_AUTO_SCROLL_INTERVAL_MS)
         while (pagerState.isScrollInProgress) {
             delay(100L)
@@ -199,6 +218,37 @@ fun HomeHeroSection(
             ?.let(items::get)
             ?: items[currentPage % items.size]
 
+        // The current title's trailer: looked up while the artwork shows, started after a short pause.
+        var heroTrailerSource by remember(currentItem.type, currentItem.id) {
+            mutableStateOf<com.nuvio.app.features.trailer.TrailerPlaybackSource?>(null)
+        }
+        var heroTrailerReady by remember(currentItem.type, currentItem.id) { mutableStateOf(false) }
+        var heroTrailerFinished by remember(currentItem.type, currentItem.id) { mutableStateOf(false) }
+        val heroTrailerMuted by com.nuvio.app.features.details.HeroTrailerAudioState.muted.collectAsState()
+        val isHeroScrolledAway = scrollOffsetPx > heroHeightPx * HERO_TRAILER_SCROLL_AWAY_FRACTION
+        LaunchedEffect(effectiveTrailerPlaybackEnabled, currentItem.type, currentItem.id) {
+            heroTrailerSource = null
+            heroTrailerReady = false
+            heroTrailerFinished = false
+            if (!effectiveTrailerPlaybackEnabled) return@LaunchedEffect
+            val resolved = async {
+                val meta = runCatching {
+                    com.nuvio.app.features.details.MetaDetailsRepository.fetch(currentItem.type, currentItem.id)
+                }.getOrNull()
+                val trailer = meta?.trailers?.let { com.nuvio.app.features.details.selectHeroTrailer(it) } ?: return@async null
+                runCatching {
+                    com.nuvio.app.features.trailer.TrailerPlaybackResolver.resolveFromYouTubeUrl(
+                        trailer.youtubePlaybackUrl(),
+                    )
+                }.getOrNull()
+            }
+            delay(com.nuvio.app.features.home.HomeHeroTrailers.START_DELAY_MS)
+            val source = resolved.await()
+            if (source == null) heroTrailerFinished = true else heroTrailerSource = source
+        }
+        val trailerNowPlaying = heroTrailerSource != null && !heroTrailerFinished && !isHeroScrolledAway
+        androidx.compose.runtime.SideEffect { heroTrailerPlaying = trailerNowPlaying }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -247,6 +297,53 @@ fun HomeHeroSection(
                                 contentScale = ContentScale.Crop,
                                 onSuccess = { state -> backdropFocus.onImageLoaded(state.result.image) },
                                 onError = { backdropFocus.onImageFailed() },
+                            )
+                        }
+                    }
+                    val trailerUrl = heroTrailerSource?.videoUrl?.takeIf { it.isNotBlank() && !heroTrailerFinished }
+                    if (trailerUrl != null) {
+                        val trailerAlpha by animateFloatAsState(
+                            targetValue = if (heroTrailerReady) 1f else 0f,
+                            animationSpec = tween(durationMillis = 600),
+                            label = "home_hero_trailer_alpha",
+                        )
+                        com.nuvio.app.features.details.components.HeroTrailerPlayerSurface(
+                            sourceUrl = trailerUrl,
+                            sourceAudioUrl = heroTrailerSource?.audioUrl,
+                            playWhenReady = !isHeroScrolledAway,
+                            muted = heroTrailerMuted,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = trailerAlpha
+                                    translationY = heroBackgroundScrollTranslationY(scrollOffsetPx)
+                                },
+                            onReady = { if (!heroTrailerFinished) heroTrailerReady = true },
+                            onEnded = {
+                                heroTrailerReady = false
+                                heroTrailerFinished = true
+                            },
+                            onError = {
+                                heroTrailerReady = false
+                                heroTrailerFinished = true
+                            },
+                        )
+                    }
+                    if (heroTrailerReady && trailerUrl != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = com.nuvio.app.features.details.HeroTrailerAudioState::toggleMuted,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = HERO_TRAILER_BUTTON_TOP_PADDING, end = 12.dp),
+                        ) {
+                            androidx.compose.material3.Icon(
+                                imageVector = if (heroTrailerMuted) {
+                                    Icons.AutoMirrored.Rounded.VolumeOff
+                                } else {
+                                    Icons.AutoMirrored.Rounded.VolumeUp
+                                },
+                                contentDescription = null,
+                                tint = androidx.compose.ui.graphics.Color.White,
                             )
                         }
                     }

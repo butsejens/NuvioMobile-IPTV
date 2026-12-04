@@ -1,5 +1,8 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.runtime.collectAsState
+import nuvio.composeapp.generated.resources.settings_homescreen_hero_trailers
+import nuvio.composeapp.generated.resources.settings_homescreen_hero_trailers_description
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
@@ -101,6 +104,16 @@ internal fun LazyListScope.homescreenSettingsContent(
                     checked = heroEnabled,
                     isTablet = isTablet,
                     onCheckedChange = HomeCatalogSettingsRepository::setHeroEnabled,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                val heroTrailers by com.nuvio.app.features.home.HomeHeroTrailers.enabled.collectAsState()
+                androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.app.features.home.HomeHeroTrailers.ensureLoaded() }
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_homescreen_hero_trailers),
+                    description = stringResource(Res.string.settings_homescreen_hero_trailers_description),
+                    checked = heroTrailers,
+                    isTablet = isTablet,
+                    onCheckedChange = com.nuvio.app.features.home.HomeHeroTrailers::setEnabled,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
