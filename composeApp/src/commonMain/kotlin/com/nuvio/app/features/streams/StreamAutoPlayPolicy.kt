@@ -12,6 +12,7 @@ object StreamAutoPlayPolicy {
             StreamAutoPlayMode.FIRST_STREAM -> true
             StreamAutoPlayMode.REGEX_MATCH -> isRegexSelectionConfigured(settings.streamAutoPlayRegex)
             StreamAutoPlayMode.QUALITY_RANK -> true
+            StreamAutoPlayMode.SMART -> true
         }
     }
 

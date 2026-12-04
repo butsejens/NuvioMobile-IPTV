@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -729,7 +730,10 @@ private fun EpisodeHeroBlock(
 // ---------------------------------------------------------------------------
 
 /** Rows a list may have moved down when the quick filters and best pick appear above them. */
-private const val TOP_ITEMS_SCROLL_SLACK = 3
+private const val TOP_ITEMS_SCROLL_SLACK = 4
+
+/** The search field shows once a list is long enough to need it. */
+private const val SEARCH_MIN_STREAMS = 5
 
 @Composable
 internal fun StreamList(
@@ -756,13 +760,18 @@ internal fun StreamList(
     var quickFilterNames by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Only English and Dutch, fastest to start and sharpest first; under "All" one list for every add-on.
     val bestFirstHeader = stringResource(Res.string.stream_quick_best_first)
-    val arrangedGroups = remember(rankedGroups, uiState.selectedFilter, uiState.groups, bestFirstHeader) {
+    val pinnedSources by StreamPins.pinned.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { StreamPins.refresh() }
+    var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val arrangedGroups = remember(rankedGroups, uiState.selectedFilter, uiState.groups, bestFirstHeader, pinnedSources) {
         if (downloadMode) rankedGroups
         else StreamQuickPick.arrange(
             rankedGroups,
             combined = uiState.selectedFilter == null,
             label = bestFirstHeader,
             everySource = uiState.groups.flatMap { it.streams },
+            fit = StreamConnectionFit.current,
+            pinned = pinnedSources,
         )
     }
     val allListedStreams = remember(arrangedGroups) { arrangedGroups.flatMap { it.streams } }
@@ -770,9 +779,11 @@ internal fun StreamList(
     val activeQuickFilters = remember(quickFilterNames, offeredQuickFilters) {
         offeredQuickFilters.filter { it.name in quickFilterNames }.toSet()
     }
-    val filteredGroups = remember(arrangedGroups, activeQuickFilters) {
-        if (activeQuickFilters.isEmpty()) arrangedGroups
-        else arrangedGroups.map { it.copy(streams = StreamQuickPick.filter(it.streams, activeQuickFilters)) }
+    val filteredGroups = remember(arrangedGroups, activeQuickFilters, searchQuery) {
+        if (activeQuickFilters.isEmpty() && searchQuery.isBlank()) arrangedGroups
+        else arrangedGroups.map { group ->
+            group.copy(streams = StreamQuickPick.filter(group.streams, activeQuickFilters).filter { StreamSearch.matches(it, searchQuery) })
+        }
     }
     val hasGroups = filteredGroups.isNotEmpty()
     val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
@@ -839,6 +850,15 @@ internal fun StreamList(
                 }
             }
         }
+        if (allListedStreams.size > SEARCH_MIN_STREAMS || searchQuery.isNotBlank()) {
+            item(key = "stream_search") {
+                StreamSearchField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
         if (offeredQuickFilters.isNotEmpty() || activeQuickFilters.isNotEmpty()) {
             item(key = "quick_filters") {
                 StreamQuickFilterRow(
@@ -853,7 +873,7 @@ internal fun StreamList(
             }
         }
         when {
-            !hasAnyStreams && activeQuickFilters.isNotEmpty() -> {
+            !hasAnyStreams && (activeQuickFilters.isNotEmpty() || searchQuery.isNotBlank()) -> {
                 item {
                     Text(
                         text = stringResource(Res.string.stream_quick_filter_none),
@@ -1086,6 +1106,8 @@ private fun StreamActionsSheet(
     onOpen: (StreamItem, openExternally: Boolean) -> Unit,
 ) {
     if (stream == null) return
+    val pinnedSources by StreamPins.pinned.collectAsStateWithLifecycle()
+    val isPinned = stream.addonName in pinnedSources
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
@@ -1162,6 +1184,19 @@ private fun StreamActionsSheet(
                 title = stringResource(Res.string.streams_download_file),
                 onClick = {
                     onDownload(stream)
+                    coroutineScope.launch {
+                        dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+                    }
+                },
+            )
+            NuvioBottomSheetActionRow(
+                icon = Icons.Rounded.PushPin,
+                title = stringResource(
+                    if (isPinned) Res.string.stream_pin_remove else Res.string.stream_pin_add,
+                    stream.addonName,
+                ),
+                onClick = {
+                    StreamPins.toggle(stream.addonName)
                     coroutineScope.launch {
                         dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
                     }

@@ -438,6 +438,12 @@ private fun ExoPlayerSurface(
                 } else factory
             }
     }
+    // Learns the connection's real speed from playback (Nuvio Reshaped), to rank streams that fit it.
+    val networkBytesCounter = remember { AtomicLong() }
+    val throughputSampler = remember(sourceUrl) { com.nuvio.app.features.streams.PlaybackThroughputSampler(sourceUrl) }
+    DisposableEffect(throughputSampler) {
+        onDispose { throughputSampler.finish() }
+    }
     val protectedDataSourceFactory = remember(context, sourceUrl, sanitizedSourceHeaders, stalkerMediaPolicy,
         sanitizedSourceResponseHeaders, useYoutubeChunkedPlayback, externalSubtitles) {
         PlatformPlaybackDataSourceFactory.create(
@@ -448,7 +454,7 @@ private fun ExoPlayerSurface(
             useYoutubeChunkedPlayback = useYoutubeChunkedPlayback,
             useLongReadTimeout = isLoopbackPlaybackSource(sourceUrl),
             externalSubtitles = externalSubtitles,
-        )
+        ).countingNetworkBytes(networkBytesCounter)
     }
     val nativeLiveReads = remember(protectedDataSourceFactory) { LiveBufferNativeReads(protectedDataSourceFactory) }
     val liveTsFeed = remember(playerSourceKey) { AtomicReference<com.nuvio.app.features.livetv.player.LiveBufferTsFeed?>(null) }
@@ -1502,6 +1508,18 @@ private fun ExoPlayerSurface(
         }
     }
 
+    LaunchedEffect(exoPlayer, throughputSampler) {
+        networkBytesCounter.set(0L)
+        while (isActive) {
+            throughputSampler.onBytesTick(
+                bytes = networkBytesCounter.getAndSet(0L),
+                // A live stream only arrives at its own bitrate, so it says nothing about the network.
+                isFetching = !exoPlayer.isCurrentMediaItemLive && exoPlayer.duration != C.TIME_UNSET && exoPlayer.isLoading,
+            )
+            delay(THROUGHPUT_TICK_MS)
+        }
+    }
+
     LaunchedEffect(correctIptvPixelAspect, exoPlayer) {
         val size = exoPlayer.videoSize
         videoAspectRatio = if (correctIptvPixelAspect) iptvDisplayAspect(size, true) ?: 0f
@@ -1905,6 +1923,21 @@ private fun LibmpvPlayerSurface(
         }
     }
 
+    // Learns the connection's real speed from playback (Nuvio Reshaped), to rank streams that fit it.
+    val throughputSampler = remember(sourceUrl) { com.nuvio.app.features.streams.PlaybackThroughputSampler(sourceUrl) }
+    DisposableEffect(throughputSampler) {
+        onDispose { throughputSampler.finish() }
+    }
+    LaunchedEffect(playerViewRef, throughputSampler) {
+        val view = playerViewRef ?: return@LaunchedEffect
+        while (isActive) {
+            view.networkActivity()?.let { activity ->
+                throughputSampler.onRateTick(bytesPerSecond = activity.bytesPerSecond, isFetching = activity.isFetching)
+            }
+            delay(THROUGHPUT_TICK_MS)
+        }
+    }
+
     Box(modifier = modifier) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -2135,6 +2168,22 @@ private class NuvioLibmpvView(
     fun seekToMs(positionMs: Long) {
         executeMpv {
             mpv.command("seek", (positionMs.coerceAtLeast(0L) / 1000.0).toString(), "absolute")
+        }
+    }
+
+    /** mpv stops reading once its cache is full, so the rate only reflects the network while it is fetching. */
+    internal suspend fun networkActivity(): MpvNetworkActivity? {
+        if (released.get()) return null
+        return withContext(mpvDispatcher) {
+            if (released.get()) null
+            else runCatching {
+                MpvNetworkActivity(
+                    bytesPerSecond = mpv.getPropertyDouble("cache-speed")?.toLong() ?: 0L,
+                    // A live stream has no duration and only arrives at its own bitrate.
+                    isFetching = mpv.getPropertyBoolean("demuxer-cache-idle") == false &&
+                        (mpv.getPropertyDouble("duration") ?: 0.0) > 0.0,
+                )
+            }.getOrNull()
         }
     }
 
@@ -3606,3 +3655,20 @@ private fun Format.exoBitDepth(): Int? {
         else -> null
     }
 }
+
+private const val THROUGHPUT_TICK_MS = 250L
+
+/** Counts the bytes that come over the network (not from a disk cache), for the connection speed. */
+private fun DataSource.Factory.countingNetworkBytes(counter: AtomicLong): DataSource.Factory {
+    val listener = object : TransferListener {
+        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
+            if (isNetwork) counter.addAndGet(bytesTransferred.toLong())
+        }
+        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
+    }
+    return DataSource.Factory { createDataSource().apply { addTransferListener(listener) } }
+}
+
+internal class MpvNetworkActivity(val bytesPerSecond: Long, val isFetching: Boolean)

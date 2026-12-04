@@ -82,7 +82,8 @@ data class PlayerSettingsUiState(
     val bufferForPlaybackAfterRebufferMs: Int = PlaybackBufferSettings.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
     val backBufferDurationMs: Int = PlaybackBufferSettings.DEFAULT_BACK_BUFFER_MS,
     val targetBufferSizeMb: Int = PlaybackBufferSettings.DEFAULT_TARGET_BUFFER_MB,
-    val vodCacheEnabled: Boolean = false,
+    // No buffering by default: the disk cache keeps seeking back instant and rides out short drops.
+    val vodCacheEnabled: Boolean = true,
     val vodCacheSizeMode: VodCacheSizeMode = VodCacheSizeMode.AUTO,
     val vodCacheSizeMb: Int = VodCacheSizing.DEFAULT_SIZE_MB,
     val streamAutoPlayMode: StreamAutoPlayMode = StreamAutoPlayMode.MANUAL,
@@ -198,7 +199,7 @@ object PlayerSettingsRepository {
     private var bufferForPlaybackAfterRebufferMs = PlaybackBufferSettings.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
     private var backBufferDurationMs = PlaybackBufferSettings.DEFAULT_BACK_BUFFER_MS
     private var targetBufferSizeMb = PlaybackBufferSettings.DEFAULT_TARGET_BUFFER_MB
-    private var vodCacheEnabled = false
+    private var vodCacheEnabled = true
     private var vodCacheSizeMode = VodCacheSizeMode.AUTO
     private var vodCacheSizeMb = VodCacheSizing.DEFAULT_SIZE_MB
     private var streamAutoPlayMode = StreamAutoPlayMode.MANUAL
@@ -301,7 +302,7 @@ object PlayerSettingsRepository {
         bufferForPlaybackAfterRebufferMs = PlaybackBufferSettings.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
         backBufferDurationMs = PlaybackBufferSettings.DEFAULT_BACK_BUFFER_MS
         targetBufferSizeMb = PlaybackBufferSettings.DEFAULT_TARGET_BUFFER_MB
-        vodCacheEnabled = false
+        vodCacheEnabled = true
         vodCacheSizeMode = VodCacheSizeMode.AUTO
         vodCacheSizeMb = VodCacheSizing.DEFAULT_SIZE_MB
         applyExoPlayerNativeMemory(false)
@@ -434,7 +435,7 @@ object PlayerSettingsRepository {
         tunnelingEnabled = PlayerSettingsStorage.loadTunnelingEnabled() ?: false
         exoNativeMemoryEnabled = (PlayerSettingsStorage.loadExoNativeMemoryEnabled() ?: false) &&
             isExoNativeMemorySupported()
-        vodCacheEnabled = PlayerSettingsStorage.loadVodCacheEnabled() ?: false
+        vodCacheEnabled = PlayerSettingsStorage.loadVodCacheEnabled() ?: true
         vodCacheSizeMode = PlayerSettingsStorage.loadVodCacheSizeMode()
             ?.let { runCatching { VodCacheSizeMode.valueOf(it) }.getOrNull() }
             ?: VodCacheSizeMode.AUTO

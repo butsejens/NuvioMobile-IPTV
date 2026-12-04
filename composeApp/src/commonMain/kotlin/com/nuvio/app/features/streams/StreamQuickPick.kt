@@ -134,10 +134,22 @@ internal object StreamQuickPick {
         else -> 3
     }
 
-    /** Fastest to start first, then the sharpest; ties keep the add-on's own order. */
-    fun bestFirst(streams: List<StreamItem>): List<StreamItem> =
+    /**
+     * Streams that fit the connection first (a cached file still buffers when it is heavier than
+     * the line), then fastest to start, then the sharpest; ties keep the add-on's own order.
+     */
+    fun bestFirst(
+        streams: List<StreamItem>,
+        fit: StreamConnectionFit? = null,
+        pinned: Set<String> = emptySet(),
+    ): List<StreamItem> =
         streams.withIndex()
-            .sortedWith(compareBy<IndexedValue<StreamItem>> { startupTier(it.value) }
+            // Pinned sources always come first (each still in the best order).
+            .sortedWith(compareBy<IndexedValue<StreamItem>> { it.value.addonName !in pinned }
+                .thenBy { fit?.isHeavy(it.value) == true }
+                // Plays smoothly on this device: no AV1 without a hardware decoder, no DV-only without a DV screen.
+                .thenBy { !com.nuvio.app.features.streams.quality.StreamQualityRank.isPlayableHere(it.value) }
+                .thenBy { startupTier(it.value) }
                 .thenByDescending { resolutionOf(it.value) }
                 .thenBy { it.index })
             .map { it.value }
@@ -152,10 +164,12 @@ internal object StreamQuickPick {
         combined: Boolean,
         label: String,
         everySource: List<StreamItem> = groups.flatMap { it.streams },
+        fit: StreamConnectionFit? = null,
+        pinned: Set<String> = emptySet(),
     ): List<AddonStreamGroup> {
         val all = groups.flatMap { it.streams }
         val keepLanguage = everySource.any(::isWantedLanguage)
-        fun tidy(streams: List<StreamItem>) = bestFirst(if (keepLanguage) streams.filter(::isWantedLanguage) else streams)
+        fun tidy(streams: List<StreamItem>) = bestFirst(if (keepLanguage) streams.filter(::isWantedLanguage) else streams, fit, pinned)
         if (!combined) return groups.map { it.copy(streams = tidy(it.streams)) }
         if (all.isEmpty()) return groups
         return listOf(
@@ -175,6 +189,12 @@ internal object StreamQuickPick {
     fun availableFilters(streams: List<StreamItem>): List<StreamQuickFilter> {
         val facts = streams.map(StreamQuickFacts::of)
         return StreamQuickFilter.entries.filter { filter -> facts.any(filter.matches) && !facts.all(filter.matches) }
+    }
+
+    /** Auto-play's order: English and Dutch only (all, if none is), then [bestFirst] with the measured connection. */
+    fun smartOrder(streams: List<StreamItem>): List<StreamItem> {
+        val wanted = streams.filter(::isWantedLanguage).ifEmpty { streams }
+        return bestFirst(wanted, StreamConnectionFit.current, StreamPins.pinned.value)
     }
 
     /** The source to play: the top of [bestFirst]. */

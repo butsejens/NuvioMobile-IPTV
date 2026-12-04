@@ -9,4 +9,9 @@
     <string name="stream_quick_filter_cached">In cache</string>
     <string name="stream_quick_filter_none">No sources match these filters.</string>
     <string name="stream_quick_best_first">★ Best first · English and Dutch</string>
+    <string name="settings_playback_stream_selection_mode_smart">Best (English/Dutch, no buffering)</string>
+    <string name="stream_pin_add">Pin %1$s to the top</string>
+    <string name="stream_pin_remove">Unpin %1$s</string>
+    <string name="stream_search_hint">Search sources, e.g. 1080 hevc</string>
+    <string name="settings_playback_stream_selection_mode_smart_description">Waits for every source, then plays the best English or Dutch one that fits your connection and device: cached first, sharpest next.</string>
 </resources>

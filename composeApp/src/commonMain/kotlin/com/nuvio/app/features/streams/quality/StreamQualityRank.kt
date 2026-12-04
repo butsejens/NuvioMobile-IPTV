@@ -125,6 +125,11 @@ internal object StreamQualityRank {
         return true
     }
 
+    /** False for an AV1 file without a hardware decoder, or Dolby Vision only on a screen without it. */
+    fun isPlayableHere(stream: StreamItem): Boolean = playableHere(
+        com.nuvio.app.features.debrid.DebridStreamMetadata.facts(stream, com.nuvio.app.features.debrid.DebridStreamPreferences()),
+    )
+
     private fun playableHere(f: DebridStreamFacts): Boolean {
         if (f.encode == DebridStreamEncode.AV1 && !PlaybackDeviceSupport.hardwareAv1) return false
         if (DebridStreamVisualTag.DV_ONLY in f.visualTags && !PlaybackDeviceSupport.dolbyVisionScreen) return false

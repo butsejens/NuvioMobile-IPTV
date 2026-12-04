@@ -6,6 +6,8 @@ enum class StreamAutoPlayMode {
     REGEX_MATCH,
     /** The best source by the Quality rules (Settings › Playback › Stream Auto-play › Quality rules). */
     QUALITY_RANK,
+    /** English or Dutch, fits the connection, cached first, sharpest: the top of the best-first list. */
+    SMART,
 }
 
 enum class StreamAutoPlaySource {

@@ -127,6 +127,40 @@ class StreamQuickPickTest {
     }
 
     @Test
+    fun aStreamTooHeavyForTheConnectionGoesBelowOneThatFitsEvenWhenCached() {
+        val heavyCached = stream("Movie.2024.2160p.REMUX", cached = true).copy(behaviorHints = StreamBehaviorHints(videoSize = 20_000_000_000L))
+        val light = stream("Movie.2024.1080p.WEB-DL").copy(behaviorHints = StreamBehaviorHints(videoSize = 2_000_000_000L))
+        // 60 minutes on a 10 Mbps line: about 3 GB is the most that plays without buffering.
+        val fit = StreamConnectionFit(runtimeMinutes = 60, connectionMbps = 10.0)
+
+        assertEquals(listOf(light, heavyCached), StreamQuickPick.bestFirst(listOf(heavyCached, light), fit))
+        assertEquals(listOf(heavyCached, light), StreamQuickPick.bestFirst(listOf(heavyCached, light)))
+    }
+
+    @Test
+    fun pinnedSourcesComeFirstInTheirOwnBestOrder() {
+        val pinnedHd = stream("Movie.720p").copy(addonName = "Favourite")
+        val pinnedFhd = stream("Movie.1080p").copy(addonName = "Favourite")
+
+        assertEquals(listOf(pinnedFhd, pinnedHd, uhdDv), StreamQuickPick.bestFirst(listOf(uhdDv, pinnedHd, pinnedFhd), pinned = setOf("Favourite")))
+    }
+
+    @Test
+    fun searchNeedsEveryTermAnywhereInTheStream() {
+        assertTrue(StreamSearch.matches(uhdDv, "2160 hevc"))
+        assertTrue(StreamSearch.matches(uhdDv, "4k atmos"))
+        assertTrue(StreamSearch.matches(fhdDutch, ""))
+        assertFalse(StreamSearch.matches(uhdDv, "1080 hevc"))
+    }
+
+    @Test
+    fun storedPinsSurviveAndDamagedOnesAreEmpty() {
+        assertEquals(setOf("A", "B"), StreamPins.decode("[\"A\",\"B\"]"))
+        assertTrue(StreamPins.decode("nonsense").isEmpty())
+        assertTrue(StreamPins.decode(null).isEmpty())
+    }
+
+    @Test
     fun cachedSourcesStartFirstEvenWhenAnotherIsSharper() {
         val cachedHd = stream("Movie.720p", cached = true)
 

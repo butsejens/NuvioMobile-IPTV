@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +23,7 @@ import nuvio.composeapp.generated.resources.stream_quick_filter_dutch_subs
 import nuvio.composeapp.generated.resources.stream_quick_filter_full_hd
 import nuvio.composeapp.generated.resources.stream_quick_filter_hdr
 import nuvio.composeapp.generated.resources.stream_quick_filter_uhd
+import nuvio.composeapp.generated.resources.stream_search_hint
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,4 +58,24 @@ internal fun StreamQuickFilterRow(
             )
         }
     }
+}
+
+/** Narrows the source list as you type: every word must match (e.g. "1080 hevc"). */
+@Composable
+internal fun StreamSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = { Text(stringResource(Res.string.stream_search_hint)) },
+        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) null else {
+            { IconButton(onClick = { onQueryChange("") }) { Icon(Icons.Rounded.Close, contentDescription = null) } }
+        },
+    )
 }

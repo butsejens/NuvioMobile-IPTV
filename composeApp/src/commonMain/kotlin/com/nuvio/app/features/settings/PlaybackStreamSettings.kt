@@ -408,4 +408,5 @@ internal val StreamAutoPlayMode.labelRes: StringResource
         StreamAutoPlayMode.FIRST_STREAM -> Res.string.settings_playback_stream_selection_mode_first_stream
         StreamAutoPlayMode.REGEX_MATCH -> Res.string.settings_playback_stream_selection_mode_regex
         StreamAutoPlayMode.QUALITY_RANK -> Res.string.settings_playback_stream_selection_mode_quality
+        StreamAutoPlayMode.SMART -> Res.string.settings_playback_stream_selection_mode_smart
     }

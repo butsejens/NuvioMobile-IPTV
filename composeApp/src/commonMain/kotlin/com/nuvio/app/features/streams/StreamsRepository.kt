@@ -104,6 +104,8 @@ object StreamsRepository {
         armRecovery = null
         activeJob?.cancel()
         if (!recovering) _uiState.value = StreamsUiState(requestToken = requestToken)
+        // Streams too heavy for the connection measured during playback go further down (Nuvio Reshaped).
+        if (!recovering) StreamConnectionFit.current = StreamConnectionFit.capture(type, videoId, parentMetaId, season, episode)
 
         PlayerSettingsRepository.ensureLoaded()
         val playerSettings = PlayerSettingsRepository.uiState.value

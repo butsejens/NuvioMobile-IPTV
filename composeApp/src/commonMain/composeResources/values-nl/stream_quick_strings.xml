@@ -9,4 +9,9 @@
     <string name="stream_quick_filter_cached">In cache</string>
     <string name="stream_quick_filter_none">Geen bronnen met deze filters.</string>
     <string name="stream_quick_best_first">★ Beste eerst · Engels en Nederlands</string>
+    <string name="settings_playback_stream_selection_mode_smart">Beste (Engels/NL, zonder buffering)</string>
+    <string name="stream_pin_add">%1$s bovenaan vastpinnen</string>
+    <string name="stream_pin_remove">%1$s losmaken</string>
+    <string name="stream_search_hint">Zoek bronnen, bv. 1080 hevc</string>
+    <string name="settings_playback_stream_selection_mode_smart_description">Wacht op alle bronnen en speelt dan de beste Engelse of Nederlandse die je verbinding en toestel aankunnen: eerst uit de cache, dan de scherpste.</string>
 </resources>
