@@ -1928,6 +1928,11 @@ private fun LibmpvPlayerSurface(
     DisposableEffect(throughputSampler) {
         onDispose { throughputSampler.finish() }
     }
+    LaunchedEffect(playerViewRef) {
+        val view = playerViewRef ?: return@LaunchedEffect
+        PlayerNightMode.current()
+        PlayerNightMode.mode.collect { view.applyNightMode(it) }
+    }
     LaunchedEffect(playerViewRef, throughputSampler) {
         val view = playerViewRef ?: return@LaunchedEffect
         while (isActive) {
@@ -2168,6 +2173,14 @@ private class NuvioLibmpvView(
     fun seekToMs(positionMs: Long) {
         executeMpv {
             mpv.command("seek", (positionMs.coerceAtLeast(0L) / 1000.0).toString(), "absolute")
+        }
+    }
+
+    /** Night mode for libmpv: an FFmpeg compressor and limiter, removed again when off. */
+    fun applyNightMode(level: NightMode) {
+        executeMpv {
+            runCatching { mpv.command("af", "remove", PlayerNightMode.MPV_FILTER_LABEL) }
+            if (level != NightMode.OFF) runCatching { mpv.command("af", "add", PlayerNightMode.mpvFilter(level)) }
         }
     }
 
@@ -3304,7 +3317,7 @@ private class SubtitleOffsetRenderersFactory(
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(GainAudioProcessor(audioAmplificationDbProvider)))
+            .setAudioProcessors(arrayOf(GainAudioProcessor(audioAmplificationDbProvider), NightModeAudioProcessor(PlayerNightMode::current)))
             .build()
         return liveBuffer?.trackAudio(sink, enableAudioTrackPlaybackParams) ?: sink
     }

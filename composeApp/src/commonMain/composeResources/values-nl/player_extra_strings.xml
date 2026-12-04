@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_night_mode_off">Nacht: uit</string>
+    <string name="player_night_mode_light">Nacht: licht</string>
+    <string name="player_night_mode_medium">Nacht: middel</string>
+    <string name="player_night_mode_strong">Nacht: sterk</string>
+    <string name="settings_private_viewing">Privé kijken</string>
+    <string name="settings_private_viewing_description">Speel af zonder voortgang, Verder kijken of bekeken op te slaan, en zonder iets naar Trakt of andere trackers te sturen. Alleen op dit toestel.</string>
+</resources>

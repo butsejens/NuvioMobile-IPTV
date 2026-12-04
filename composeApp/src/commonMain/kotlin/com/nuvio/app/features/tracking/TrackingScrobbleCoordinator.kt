@@ -21,6 +21,8 @@ object TrackingScrobbleCoordinator {
         event: TrackingScrobbleEvent,
     ): List<TrackingScrobbleFailure> {
         if (profileId != ProfileRepository.activeProfileId) return emptyList()
+        // Private viewing: nothing is reported to Trakt, Simkl or MDBList.
+        if (com.nuvio.app.features.player.PrivateViewing.isEnabled()) return emptyList()
         TrackingProviderRegistry.ensureLoaded()
         val failures = dispatchTrackingScrobble(
             scrobblers = TrackingProviderRegistry.connectedScrobblers(),
@@ -42,6 +44,8 @@ object TrackingScrobbleCoordinator {
         event: TrackingScrobbleEvent,
     ): List<TrackingScrobbleFailure> {
         if (profileId != ProfileRepository.activeProfileId) return emptyList()
+        // Private viewing: nothing is reported to Trakt, Simkl or MDBList.
+        if (com.nuvio.app.features.player.PrivateViewing.isEnabled()) return emptyList()
         TrackingProviderRegistry.ensureLoaded()
         val failures = dispatchTrackingSeekScrobble(
             scrobblers = TrackingProviderRegistry.connectedScrobblers(),

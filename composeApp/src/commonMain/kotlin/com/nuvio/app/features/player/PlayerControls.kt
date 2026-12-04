@@ -1,5 +1,11 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.runtime.collectAsState
+import nuvio.composeapp.generated.resources.player_night_mode_off
+import nuvio.composeapp.generated.resources.player_night_mode_light
+import nuvio.composeapp.generated.resources.player_night_mode_medium
+import nuvio.composeapp.generated.resources.player_night_mode_strong
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -754,6 +760,21 @@ private fun ProgressControls(
                         label = stringResource(Res.string.compose_player_audio),
                         painter = audioPainter,
                         onClick = onAudioClick,
+                    )
+                    // Night mode: lifts dialogue and quiet sounds; each tap goes one level further.
+                    val nightMode by PlayerNightMode.mode.collectAsState()
+                    androidx.compose.runtime.LaunchedEffect(Unit) { PlayerNightMode.current() }
+                    PlayerActionPillButton(
+                        label = stringResource(
+                            when (nightMode) {
+                                NightMode.OFF -> Res.string.player_night_mode_off
+                                NightMode.LIGHT -> Res.string.player_night_mode_light
+                                NightMode.MEDIUM -> Res.string.player_night_mode_medium
+                                NightMode.STRONG -> Res.string.player_night_mode_strong
+                            },
+                        ),
+                        icon = Icons.Rounded.Bedtime,
+                        onClick = PlayerNightMode::cycle,
                     )
                     if (onChaptersClick != null) {
                         PlayerActionPillButton(

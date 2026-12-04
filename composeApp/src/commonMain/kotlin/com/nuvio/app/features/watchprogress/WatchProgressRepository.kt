@@ -1159,6 +1159,7 @@ object WatchProgressRepository {
         snapshot: PlayerPlaybackSnapshot,
         syncRemote: Boolean = true,
     ) {
+        if (com.nuvio.app.features.player.PrivateViewing.isEnabled()) return
         ensureLoaded()
         upsert(session = session, snapshot = snapshot, persist = true, syncRemote = syncRemote)
     }
@@ -1168,6 +1169,7 @@ object WatchProgressRepository {
         snapshot: PlayerPlaybackSnapshot,
         syncRemote: Boolean = true,
     ) {
+        if (com.nuvio.app.features.player.PrivateViewing.isEnabled()) return
         ensureLoaded()
         upsert(session = session, snapshot = snapshot, persist = true, syncRemote = syncRemote)
     }

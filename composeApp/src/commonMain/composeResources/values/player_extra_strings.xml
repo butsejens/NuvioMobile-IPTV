@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_night_mode_off">Night: off</string>
+    <string name="player_night_mode_light">Night: light</string>
+    <string name="player_night_mode_medium">Night: medium</string>
+    <string name="player_night_mode_strong">Night: strong</string>
+    <string name="settings_private_viewing">Private viewing</string>
+    <string name="settings_private_viewing_description">Play without saving progress, Continue Watching or watched status, and without reporting to Trakt or other trackers. On this device only.</string>
+</resources>

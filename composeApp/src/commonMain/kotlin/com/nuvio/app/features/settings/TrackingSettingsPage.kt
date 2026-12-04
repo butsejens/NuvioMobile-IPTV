@@ -1,5 +1,8 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.runtime.collectAsState
+import nuvio.composeapp.generated.resources.settings_private_viewing
+import nuvio.composeapp.generated.resources.settings_private_viewing_description
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -421,6 +424,16 @@ private fun TrackingViewingAndDiscovery(
             enabled = traktConnected,
             isTablet = isTablet,
             onCheckedChange = onCommentsEnabledChange,
+        )
+        SettingsGroupDivider(isTablet = isTablet)
+        val privateViewing by com.nuvio.app.features.player.PrivateViewing.enabled.collectAsState()
+        androidx.compose.runtime.LaunchedEffect(Unit) { com.nuvio.app.features.player.PrivateViewing.isEnabled() }
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_private_viewing),
+            description = stringResource(Res.string.settings_private_viewing_description),
+            checked = privateViewing,
+            isTablet = isTablet,
+            onCheckedChange = com.nuvio.app.features.player.PrivateViewing::setEnabled,
         )
     }
 

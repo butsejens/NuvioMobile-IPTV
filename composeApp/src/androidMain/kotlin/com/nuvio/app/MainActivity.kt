@@ -146,6 +146,7 @@ open class MainActivity : AppCompatActivity() {
         BingeGroupCacheStorage.initialize(applicationContext)
         com.nuvio.app.features.streams.ConnectionSpeedStorage.initialize(applicationContext)
         com.nuvio.app.features.streams.StreamPinStorage.initialize(applicationContext)
+        com.nuvio.app.core.storage.LocalSettingStore.initialize(applicationContext)
         com.nuvio.app.features.episodeorder.EpisodeOrderStorage.initialize(applicationContext)
         PluginStorage.initialize(applicationContext)
         CollectionMobileSettingsStorage.initialize(applicationContext)
