@@ -442,7 +442,11 @@ private fun ExoPlayerSurface(
     val networkBytesCounter = remember { AtomicLong() }
     val throughputSampler = remember(sourceUrl) { com.nuvio.app.features.streams.PlaybackThroughputSampler(sourceUrl) }
     DisposableEffect(throughputSampler) {
-        onDispose { throughputSampler.finish() }
+        PlayerNetworkSpeed.reset()
+        onDispose {
+            throughputSampler.finish()
+            PlayerNetworkSpeed.reset()
+        }
     }
     val protectedDataSourceFactory = remember(context, sourceUrl, sanitizedSourceHeaders, stalkerMediaPolicy,
         sanitizedSourceResponseHeaders, useYoutubeChunkedPlayback, externalSubtitles) {
@@ -1511,8 +1515,10 @@ private fun ExoPlayerSurface(
     LaunchedEffect(exoPlayer, throughputSampler) {
         networkBytesCounter.set(0L)
         while (isActive) {
+            val bytes = networkBytesCounter.getAndSet(0L)
+            PlayerNetworkSpeed.report(bytes * 1000L / THROUGHPUT_TICK_MS)
             throughputSampler.onBytesTick(
-                bytes = networkBytesCounter.getAndSet(0L),
+                bytes = bytes,
                 // A live stream only arrives at its own bitrate, so it says nothing about the network.
                 isFetching = !exoPlayer.isCurrentMediaItemLive && exoPlayer.duration != C.TIME_UNSET && exoPlayer.isLoading,
             )
@@ -1926,7 +1932,11 @@ private fun LibmpvPlayerSurface(
     // Learns the connection's real speed from playback (Nuvio Reshaped), to rank streams that fit it.
     val throughputSampler = remember(sourceUrl) { com.nuvio.app.features.streams.PlaybackThroughputSampler(sourceUrl) }
     DisposableEffect(throughputSampler) {
-        onDispose { throughputSampler.finish() }
+        PlayerNetworkSpeed.reset()
+        onDispose {
+            throughputSampler.finish()
+            PlayerNetworkSpeed.reset()
+        }
     }
     LaunchedEffect(playerViewRef) {
         val view = playerViewRef ?: return@LaunchedEffect
@@ -1937,6 +1947,7 @@ private fun LibmpvPlayerSurface(
         val view = playerViewRef ?: return@LaunchedEffect
         while (isActive) {
             view.networkActivity()?.let { activity ->
+                PlayerNetworkSpeed.report(activity.bytesPerSecond)
                 throughputSampler.onRateTick(bytesPerSecond = activity.bytesPerSecond, isFetching = activity.isFetching)
             }
             delay(THROUGHPUT_TICK_MS)

@@ -6,4 +6,12 @@
     <string name="player_night_mode_strong">Nacht: sterk</string>
     <string name="settings_private_viewing">Privé kijken</string>
     <string name="settings_private_viewing_description">Speel af zonder voortgang, Verder kijken of bekeken op te slaan, en zonder iets naar Trakt of andere trackers te sturen. Alleen op dit toestel.</string>
+    <string name="compose_player_sync_by_ear">Synchroniseren op gehoor</string>
+    <string name="compose_player_sync_by_ear_hint">Tik wanneer je een zin hoort en wanneer de ondertitel verschijnt, in eender welke volgorde.</string>
+    <string name="compose_player_sync_by_ear_heard">Gehoord</string>
+    <string name="compose_player_sync_by_ear_saw">Gezien</string>
+    <string name="compose_player_sync_by_ear_in_sync">Nu: synchroon</string>
+    <string name="compose_player_sync_by_ear_offset">Nu: %1$s</string>
+    <string name="compose_player_sync_by_ear_waiting_saw">Gehoord vastgelegd. Tik op Gezien wanneer de ondertitel verschijnt.</string>
+    <string name="compose_player_sync_by_ear_waiting_heard">Gezien vastgelegd. Tik op Gehoord wanneer je de zin hoort.</string>
 </resources>

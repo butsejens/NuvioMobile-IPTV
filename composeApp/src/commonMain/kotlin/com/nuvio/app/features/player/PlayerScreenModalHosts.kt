@@ -57,6 +57,7 @@ internal fun PlayerScreenModalHosts(
     onAutoSyncCapture: () -> Unit,
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
+    onSyncByEarClick: (() -> Unit)? = null,
     onSubtitleModalDismissed: () -> Unit,
     showVideoSettingsModal: Boolean,
     playerSettings: PlayerSettingsUiState,
@@ -170,6 +171,7 @@ internal fun PlayerScreenModalHosts(
         onAutoSyncCapture = onAutoSyncCapture,
         onAutoSyncCueSelected = onAutoSyncCueSelected,
         onAutoSyncReload = onAutoSyncReload,
+        onSyncByEarClick = onSyncByEarClick,
         onDismiss = onSubtitleModalDismissed,
     )
 

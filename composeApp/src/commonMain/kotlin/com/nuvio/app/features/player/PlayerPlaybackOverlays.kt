@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -84,6 +86,10 @@ internal fun BoxScope.PlayerPlaybackOverlays(
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
+        // The stream's download speed under the loading message, e.g. "Buffering · 4.2 MB/s".
+        val downloadSpeed by PlayerNetworkSpeed.bytesPerSecond.collectAsState()
+        val messageWithSpeed = listOfNotNull(openingLoadingMessage, downloadSpeed?.let(::formatNetworkSpeed))
+            .joinToString(" · ").ifBlank { null }
         OpeningOverlay(
             artwork = backdropArtwork,
             logo = logo,
@@ -91,7 +97,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
             onBack = onBackWithProgress,
             horizontalSafePadding = horizontalSafePadding,
             modifier = Modifier.fillMaxSize(),
-            message = openingLoadingMessage,
+            message = messageWithSpeed,
             progress = p2pInitialLoadingProgress,
         )
     }

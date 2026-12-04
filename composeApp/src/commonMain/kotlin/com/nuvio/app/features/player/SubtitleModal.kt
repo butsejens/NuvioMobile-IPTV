@@ -86,6 +86,7 @@ fun SubtitleModal(
     onAutoSyncCapture: () -> Unit,
     onAutoSyncCueSelected: (SubtitleSyncCue) -> Unit,
     onAutoSyncReload: () -> Unit,
+    onSyncByEarClick: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     liveSubtitleAppearance: LiveSubtitleAppearance? = null,
@@ -324,6 +325,7 @@ fun SubtitleModal(
                                         onAutoSyncCapture = onAutoSyncCapture,
                                         onAutoSyncCueSelected = onAutoSyncCueSelected,
                                         onAutoSyncReload = onAutoSyncReload,
+                                        onSyncByEarClick = onSyncByEarClick,
                                         showPlacement = liveSubtitleAppearance == null,
                                     )
                                 }
